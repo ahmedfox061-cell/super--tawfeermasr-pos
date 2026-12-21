@@ -15,27 +15,30 @@
   </script>
   <style>
     :root {
-      --bg: #f4f6f8;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --primary: #0f766e;
+      --primary-light: #14b8a6;
       --primary-dark: #115e59;
-      --accent: #d97706;
-      --danger: #dc2626;
+      --accent: #f59e0b;
+      --danger: #ef4444;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       background: var(--bg);
       color: var(--text);
+      padding-bottom: 24px;
     }
     header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 60%, #14b8a6 100%);
+      color: #fff;
+      padding: 14px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -43,76 +46,221 @@
       gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
+      box-shadow: 0 4px 16px rgba(15, 118, 110, 0.25);
     }
-    .brand h1 { margin: 0; font-size: 18px; color: var(--primary); }
-    .brand small { color: var(--muted); font-size: 12px; }
-    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      backdrop-filter: blur(6px);
+    }
+    .brand h1 { margin: 0; font-size: 18px; color: #fff; }
+    .brand small { color: rgba(255,255,255,0.85); font-size: 12px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button {
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all .18s ease;
+    }
+    nav button.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+      transform: translateY(-1px);
+    }
+    .icon-btn {
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 16px;
+    }
     button {
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
       font-size: 14px;
       font-weight: 600;
+      transition: transform .08s ease, box-shadow .15s ease;
     }
-    button.active, button.primary {
-      background: var(--primary);
+    button:active { transform: scale(0.96); }
+    button.primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
       color: #fff;
-      border-color: var(--primary);
+      border: none;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
     }
-    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-    main { max-width: 1280px; margin: 16px auto; padding: 0 14px; }
-    .view { display: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; }
+
+    main { max-width: 1280px; margin: 14px auto; padding: 0 14px; }
+
+    /* بانر الترحيب والإحصائيات */
+    .hero-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .hero-text h2 { margin: 0 0 2px; font-size: 16px; color: var(--primary-dark); }
+    .hero-text p { margin: 0; font-size: 13px; color: var(--muted); }
+    .stats-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat-pill {
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px;
+    }
+    .stat-pill strong { color: var(--primary-dark); font-size: 15px; }
+
+    .view { display: none; animation: fadeIn .22s ease; }
     .view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .pos-grid {
       display: grid;
-      grid-template-columns: 1.6fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 14px;
     }
     @media (max-width: 900px) { .pos-grid { grid-template-columns: 1fr; } }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 14px;
+      box-shadow: var(--shadow);
     }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     input, select {
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 10px;
+      padding: 9px 11px;
       font-size: 14px;
-      background: #fff;
+      background: #f8fafc;
       color: var(--text);
+      outline: none;
     }
+    input:focus, select:focus { border-color: var(--primary-light); background: #fff; }
+
+    /* كروت الأصناف برسومات سريعة */
     .products-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 11px;
     }
     .prod-card {
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 14px;
       padding: 10px;
       cursor: pointer;
-      transition: transform .1s, border-color .15s;
+      transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
       background: #fff;
-      text-align: right;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
     }
-    .prod-card:hover { border-color: var(--primary); transform: translateY(-1px); }
-    .prod-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .prod-card:hover {
+      border-color: var(--primary-light);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 118, 110, 0.12);
+    }
+    .prod-card:active { transform: scale(0.95); }
+    .prod-img {
+      width: 100%;
+      height: 76px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #f0fdfa, #e0f2fe);
+    }
+    .prod-card[data-cat="زيوت وسمن"] .prod-img { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+    .prod-card[data-cat="ألبان"] .prod-img { background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+    .prod-card[data-cat="مشروبات"] .prod-img { background: linear-gradient(135deg, #ecfeff, #cffafe); }
+    .prod-card[data-cat="بقالة"] .prod-img { background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+
+    .prod-name { font-weight: 700; font-size: 13px; margin-bottom: 3px; line-height: 1.3; }
     .prod-cat { font-size: 11px; color: var(--muted); }
-    .prod-price { font-weight: 800; color: var(--primary-dark); margin-top: 6px; font-size: 15px; }
+    .prod-price {
+      font-weight: 800; color: var(--primary-dark);
+      margin-top: 6px; font-size: 15px;
+      background: #f0fdfa;
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: right; }
     th { color: var(--muted); font-size: 12px; }
-    .summary-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
-    .summary-total { font-size: 18px; font-weight: 800; color: var(--primary-dark); border-top: 1px dashed var(--border); padding-top: 8px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #e6f4f1; color: var(--primary-dark); }
+    .summary-row { display: flex; justify-content: space-between; margin: 7px 0; font-size: 14px; align-items: center; }
+    .summary-total { font-size: 19px; font-weight: 800; color: var(--primary-dark); border-top: 1px dashed var(--border); padding-top: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: #e6f4f1; color: var(--primary-dark); font-weight: 600; }
+
+    /* Toast إشعار لطيف */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 999;
+      opacity: 0;
+      transition: all .25s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* كونفيتي */
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 9px;
+      height: 14px;
+      z-index: 1000;
+      pointer-events: none;
+      animation: fall 1.4s linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+    }
+
     #receipt { display: none; }
     @media print {
       body * { visibility: hidden; }
@@ -133,23 +281,41 @@
 <body>
   <header>
     <div class="brand">
-      <h1>سوبر توفير - POS</h1>
-      <small>مستقبل مصر للتنمية المستدامة</small>
+      <div class="brand-logo">🛒</div>
+      <div>
+        <h1>سوبر توفير - POS</h1>
+        <small>مستقبل مصر للتنمية المستدامة</small>
+      </div>
     </div>
-    <nav>
-      <button class="active" data-tab="pos">الكاشير</button>
-      <button data-tab="products">الأصناف والأسعار</button>
-      <button data-tab="customers">العملاء</button>
-      <button data-tab="sales">سجل الفواتير</button>
-    </nav>
+    <div class="header-actions">
+      <button id="soundToggleBtn" class="icon-btn" title="تشغيل/كتم الصوت">🔊</button>
+      <nav>
+        <button class="active" data-tab="pos">🧾 الكاشير</button>
+        <button data-tab="products">📦 الأصناف</button>
+        <button data-tab="customers">👥 العملاء</button>
+        <button data-tab="sales">📊 الفواتير</button>
+      </nav>
+    </div>
   </header>
 
   <main>
+    <div class="hero-bar">
+      <div class="hero-text">
+        <h2 id="greetingText">أهلاً بيك يا بطل!</h2>
+        <p>يوم رزق وبركة إن شاء الله — كل أصنافك جاهزة بلمسة واحدة ⚡</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">💰 مبيعات اليوم: <strong id="todaySalesStat">0.00</strong></div>
+        <div class="stat-pill">🧾 الفواتير: <strong id="salesCountStat">0</strong></div>
+        <div class="stat-pill">📦 الأصناف: <strong id="prodCountStat">0</strong></div>
+      </div>
+    </div>
+
     <section id="tab-pos" class="view active">
       <div class="pos-grid">
         <div class="card">
           <div class="toolbar">
-            <input id="searchInput" type="search" placeholder="ابحث عن صنف..." style="flex:1;min-width:180px" />
+            <input id="searchInput" type="search" placeholder="🔍 ابحث عن صنف..." style="flex:1;min-width:180px" />
             <select id="categoryFilter"><option value="all">كل التصنيفات</option></select>
           </div>
           <div id="productsGrid" class="products-grid"></div>
@@ -158,7 +324,7 @@
         <div class="card">
           <div class="toolbar">
             <select id="customerSelect" style="flex:1"></select>
-            <button id="clearCartBtn">تفريغ</button>
+            <button id="clearCartBtn">🗑️ تفريغ</button>
           </div>
           <table>
             <thead>
@@ -179,7 +345,7 @@
             </div>
             <div class="summary-row"><span>الباقي</span><span id="changeText">0.00</span></div>
             <div class="toolbar" style="margin-top:12px">
-              <button id="checkoutPrintBtn" class="primary" style="flex:1">إتمام وطباعة (80mm)</button>
+              <button id="checkoutPrintBtn" class="primary" style="flex:1;padding:12px">✅ إتمام وطباعة الفاتورة</button>
             </div>
           </div>
         </div>
@@ -188,16 +354,17 @@
 
     <section id="tab-products" class="view">
       <div class="card">
-        <h3>إضافة صنف جديد</h3>
+        <h3>➕ إضافة صنف جديد</h3>
         <div class="form-grid">
           <input id="newProdName" placeholder="اسم الصنف (مثال: سكر 1 كجم)" />
           <input id="newProdCat" placeholder="التصنيف (ألبان، بقالة، مشروبات...)" />
           <input id="newProdPrice" type="number" min="0" step="0.5" placeholder="السعر (ج.م)" />
+          <input id="newProdIcon" placeholder="أيقونة/إيموجي (مثال: 🍚)" />
           <button id="addProdBtn" class="primary">إضافة الصنف</button>
         </div>
         <table>
           <thead>
-            <tr><th>الصنف</th><th>التصنيف</th><th>السعر (تعديل فوري)</th><th>حذف</th></tr>
+            <tr><th>الشكل</th><th>الصنف</th><th>التصنيف</th><th>السعر</th><th>حذف</th></tr>
           </thead>
           <tbody id="productsTableBody"></tbody>
         </table>
@@ -206,7 +373,7 @@
 
     <section id="tab-customers" class="view">
       <div class="card">
-        <h3>إدارة العملاء</h3>
+        <h3>👥 إدارة العملاء</h3>
         <div class="form-grid">
           <input id="newCustName" placeholder="اسم العميل" />
           <input id="newCustPhone" placeholder="رقم الهاتف" />
@@ -222,10 +389,10 @@
     <section id="tab-sales" class="view">
       <div class="card">
         <div class="toolbar">
-          <h3 style="margin:0;flex:1">سجل الفواتير</h3>
-          <button id="exportJsonBtn">تصدير نسخة احتياطية</button>
+          <h3 style="margin:0;flex:1">📊 سجل الفواتير</h3>
+          <button id="exportJsonBtn">💾 تصدير نسخة احتياطية</button>
           <label class="badge" style="cursor:pointer;padding:8px 12px">
-            استيراد JSON
+            📥 استيراد JSON
             <input id="importJsonInput" type="file" accept="application/json" style="display:none" />
           </label>
         </div>
@@ -239,29 +406,38 @@
     </section>
   </main>
 
+  <div id="toast"></div>
   <div id="receipt"></div>
 
   <script>
     const STORAGE_KEY = "super_tawfeer_pos_v1";
     const DEFAULT_DATA = {
       products: [
-        { id: 1, name: "أرز مصري 1 كجم", category: "بقالة", price: 32 },
-        { id: 2, name: "سكر معبأ 1 كجم", category: "بقالة", price: 34 },
-        { id: 3, name: "زيت خليط 700 مل", category: "زيوت وسمن", price: 58 },
-        { id: 4, name: "مكرونة 400 جم", category: "بقالة", price: 14 },
-        { id: 5, name: "شاي فتلة 25 كيس", category: "مشروبات", price: 22 },
-        { id: 6, name: "لبن كامل الدسم 1 لتر", category: "ألبان", price: 42 },
-        { id: 7, name: "جبنة مثلثات 8 قطع", category: "ألبان", price: 26 },
-        { id: 8, name: "مياه معدنية 1.5 لتر", category: "مشروبات", price: 9 },
-        { id: 9, name: "صلصة طماطم 300 جم", category: "بقالة", price: 18 },
-        { id: 10, name: "سمن نباتي 700 جم", category: "زيوت وسمن", price: 65 }
+        { id: 1, name: "أرز مصري 1 كجم", category: "بقالة", price: 32, icon: "🍚" },
+        { id: 2, name: "سكر معبأ 1 كجم", category: "بقالة", price: 34, icon: "🧂" },
+        { id: 3, name: "زيت خليط 700 مل", category: "زيوت وسمن", price: 58, icon: "🫗" },
+        { id: 4, name: "مكرونة 400 جم", category: "بقالة", price: 14, icon: "🍝" },
+        { id: 5, name: "شاي فتلة 25 كيس", category: "مشروبات", price: 22, icon: "🍵" },
+        { id: 6, name: "لبن كامل الدسم 1 لتر", category: "ألبان", price: 42, icon: "🥛" },
+        { id: 7, name: "جبنة مثلثات 8 قطع", category: "ألبان", price: 26, icon: "🧀" },
+        { id: 8, name: "مياه معدنية 1.5 لتر", category: "مشروبات", price: 9, icon: "💧" },
+        { id: 9, name: "صلصة طماطم 300 جم", category: "بقالة", price: 18, icon: "🥫" },
+        { id: 10, name: "سمن نباتي 700 جم", category: "زيوت وسمن", price: 65, icon: "🧈" }
       ],
       customers: [{ id: 1, name: "عميل نقدي", phone: "-" }],
       sales: []
     };
 
+    const CATEGORY_ICONS = {
+      "بقالة": "🛍️",
+      "زيوت وسمن": "🫗",
+      "ألبان": "🥛",
+      "مشروبات": "🥤"
+    };
+
     let state = loadState();
     let cart = [];
+    let soundEnabled = true;
 
     function loadState() {
       try {
@@ -275,6 +451,79 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
+
+    function getProductIcon(p) {
+      if (p.icon && p.icon.trim()) return p.icon;
+      const n = p.name || "";
+      if (n.includes("أرز") || n.includes("رز")) return "🍚";
+      if (n.includes("سكر")) return "🍬";
+      if (n.includes("زيت")) return "🫗";
+      if (n.includes("مكرونة")) return "🍝";
+      if (n.includes("شاي")) return "🍵";
+      if (n.includes("لبن") || n.includes("حليب")) return "🥛";
+      if (n.includes("جبن")) return "🧀";
+      if (n.includes("مياه") || n.includes("مية")) return "💧";
+      if (n.includes("صلصة")) return "🥫";
+      if (n.includes("سمن") || n.includes("زبدة")) return "🧈";
+      return CATEGORY_ICONS[p.category] || "📦";
+    }
+
+    // صوت بيب خفيف عبر Web Audio API (بدون ملفات خارجية!)
+    function playBeep(freq = 680, duration = 0.06) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, duration * 1000);
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function launchConfetti() {
+      const colors = ["#0f766e", "#14b8a6", "#f59e0b", "#ef4444", "#3b82f6"];
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti-piece";
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDuration = (0.9 + Math.random() * 0.7) + "s";
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1600);
+      }
+    }
+
+    function updateGreetingAndStats() {
+      const hour = new Date().getHours();
+      let greet = "مساء الفل والرزق الواسع 🌙";
+      if (hour < 12) greet = "صباح الفل والبركة ☀️";
+      else if (hour < 17) greet = "يومك سعيد ومبارك إن شاء الله 🌤️";
+      document.getElementById("greetingText").textContent = greet;
+
+      const totalSales = state.sales.reduce((s, x) => s + Number(x.total || 0), 0);
+      document.getElementById("todaySalesStat").textContent = totalSales.toFixed(2);
+      document.getElementById("salesCountStat").textContent = state.sales.length;
+      document.getElementById("prodCountStat").textContent = state.products.length;
+    }
+
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? "🔊" : "🔇";
+      showToast(soundEnabled ? "تم تشغيل المؤثرات الصوتية" : "تم كتم الصوت");
+    });
 
     document.querySelectorAll("nav button").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -303,9 +552,10 @@
         (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
       );
       document.getElementById("productsGrid").innerHTML = list.map(p => `
-        <div class="prod-card" onclick="addToCart(${p.id})">
-          <div class="prod-cat">${esc(p.category)}</div>
+        <div class="prod-card" data-cat="${esc(p.category)}" onclick="addToCart(${p.id})">
+          <div class="prod-img">${esc(getProductIcon(p))}</div>
           <div class="prod-name">${esc(p.name)}</div>
+          <div class="prod-cat">${esc(p.category)}</div>
           <div class="prod-price">${Number(p.price).toFixed(2)} ج.م</div>
         </div>
       `).join("") || `<p style="color:var(--muted)">لا توجد أصناف مطابقة.</p>`;
@@ -317,6 +567,8 @@
       const item = cart.find(c => c.id === id);
       if (item) item.qty += 1;
       else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1 });
+      playBeep(760, 0.05);
+      showToast(`تمت إضافة ${prod.name}`);
       renderCart();
     }
 
@@ -325,6 +577,7 @@
       if (!item) return;
       item.qty += delta;
       if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      playBeep(delta > 0 ? 700 : 420, 0.04);
       renderCart();
     }
 
@@ -335,14 +588,14 @@
           <td>${esc(c.name)}</td>
           <td>
             <button onclick="changeQty(${c.id}, -1)">-</button>
-            <span style="margin:0 6px">${c.qty}</span>
+            <span style="margin:0 6px;font-weight:700">${c.qty}</span>
             <button onclick="changeQty(${c.id}, 1)">+</button>
           </td>
           <td>${c.price.toFixed(2)}</td>
           <td>${(c.price * c.qty).toFixed(2)}</td>
           <td><button onclick="changeQty(${c.id}, -999)">×</button></td>
         </tr>
-      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">السلة فارغة</td></tr>`;
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">السلة فارغة — اضغط على أي صنف للإضافة</td></tr>`;
 
       const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const discount = Math.max(0, Number(document.getElementById("discountInput").value) || 0);
@@ -363,11 +616,12 @@
     function renderProductsTable() {
       document.getElementById("productsTableBody").innerHTML = state.products.map(p => `
         <tr>
+          <td style="font-size:22px">${esc(getProductIcon(p))}</td>
           <td>${esc(p.name)}</td>
           <td>${esc(p.category)}</td>
           <td>
             <input type="number" min="0" step="0.5" value="${p.price}"
-              onchange="updateProductPrice(${p.id}, this.value)" style="width:100px" />
+              onchange="updateProductPrice(${p.id}, this.value)" style="width:95px" />
           </td>
           <td><button class="danger" onclick="deleteProduct(${p.id})">حذف</button></td>
         </tr>
@@ -380,12 +634,14 @@
       prod.price = Math.max(0, Number(val) || 0);
       saveState();
       renderProductsGrid();
+      showToast("تم تحديث السعر بنجاح");
     }
 
     function deleteProduct(id) {
       state.products = state.products.filter(p => p.id !== id);
       saveState();
       renderAll();
+      showToast("تم حذف الصنف");
     }
 
     function renderCustomersTable() {
@@ -402,6 +658,7 @@
       state.customers = state.customers.filter(c => c.id !== id);
       saveState();
       renderAll();
+      showToast("تم حذف العميل");
     }
 
     function renderSalesTable() {
@@ -411,7 +668,7 @@
           <td>${esc(s.date)}</td>
           <td>${esc(s.customerName)}</td>
           <td>${Number(s.total).toFixed(2)} ج.م</td>
-          <td><button onclick="printReceiptById(${s.id})">طباعة</button></td>
+          <td><button onclick="printReceiptById(${s.id})">🖨️ طباعة</button></td>
         </tr>
       `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">لا توجد فواتير بعد.</td></tr>`;
     }
@@ -443,7 +700,7 @@
     }
 
     document.getElementById("checkoutPrintBtn").addEventListener("click", () => {
-      if (!cart.length) return alert("أضف أصنافاً إلى السلة أولاً.");
+      if (!cart.length) return showToast("أضف أصنافاً إلى السلة أولاً!");
       const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const discount = Math.max(0, Number(document.getElementById("discountInput").value) || 0);
       const total = Math.max(0, subtotal - discount);
@@ -466,8 +723,10 @@
       cart = [];
       document.getElementById("discountInput").value = 0;
       document.getElementById("paidInput").value = 0;
-      renderCart();
-      renderSalesTable();
+      playBeep(920, 0.12);
+      launchConfetti();
+      showToast("تمت الفاتورة بنجاح 🎉");
+      renderAll();
       document.getElementById("receipt").innerHTML = buildReceiptHTML(sale);
       window.print();
     });
@@ -476,26 +735,35 @@
       const name = document.getElementById("newProdName").value.trim();
       const category = document.getElementById("newProdCat").value.trim() || "بقالة";
       const price = Math.max(0, Number(document.getElementById("newProdPrice").value) || 0);
-      if (!name) return alert("اكتب اسم الصنف.");
-      state.products.push({ id: Date.now(), name, category, price });
+      const icon = document.getElementById("newProdIcon").value.trim();
+      if (!name) return showToast("اكتب اسم الصنف الأول!");
+      state.products.push({ id: Date.now(), name, category, price, icon });
       saveState();
       document.getElementById("newProdName").value = "";
       document.getElementById("newProdPrice").value = "";
+      document.getElementById("newProdIcon").value = "";
+      playBeep(820, 0.06);
+      showToast("تمت إضافة الصنف ✅");
       renderAll();
     });
 
     document.getElementById("addCustBtn").addEventListener("click", () => {
       const name = document.getElementById("newCustName").value.trim();
       const phone = document.getElementById("newCustPhone").value.trim() || "-";
-      if (!name) return alert("اكتب اسم العميل.");
+      if (!name) return showToast("اكتب اسم العميل الأول!");
       state.customers.push({ id: Date.now(), name, phone });
       saveState();
       document.getElementById("newCustName").value = "";
       document.getElementById("newCustPhone").value = "";
+      showToast("تمت إضافة العميل ✅");
       renderAll();
     });
 
-    document.getElementById("clearCartBtn").addEventListener("click", () => { cart = []; renderCart(); });
+    document.getElementById("clearCartBtn").addEventListener("click", () => {
+      cart = [];
+      playBeep(350, 0.05);
+      renderCart();
+    });
     document.getElementById("searchInput").addEventListener("input", renderProductsGrid);
     document.getElementById("categoryFilter").addEventListener("change", renderProductsGrid);
     document.getElementById("discountInput").addEventListener("input", renderCart);
@@ -507,6 +775,7 @@
       a.href = URL.createObjectURL(blob);
       a.download = "super_tawfeer_backup.json";
       a.click();
+      showToast("تم تنزيل النسخة الاحتياطية 💾");
     });
 
     document.getElementById("importJsonInput").addEventListener("change", async (e) => {
@@ -517,9 +786,9 @@
         state = { ...structuredClone(DEFAULT_DATA), ...imported };
         saveState();
         renderAll();
-        alert("تم استيراد النسخة الاحتياطية بنجاح.");
+        showToast("تم استيراد النسخة بنجاح ✅");
       } catch {
-        alert("ملف JSON غير صالح.");
+        showToast("ملف JSON غير صالح!");
       }
     });
 
@@ -528,6 +797,7 @@
     }
 
     function renderAll() {
+      updateGreetingAndStats();
       renderCategories();
       renderProductsGrid();
       renderCustomersSelect();
