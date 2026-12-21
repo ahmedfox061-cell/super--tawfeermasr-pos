@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سوبر توفير - نقطة البيع (POS)</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--primary); }
+    .brand small { color: var(--muted); font-size: 12px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button.active, button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    main { max-width: 1280px; margin: 16px auto; padding: 0 14px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .pos-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .pos-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .prod-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform .1s, border-color .15s;
+      background: #fff;
+      text-align: right;
+    }
+    .prod-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .prod-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .prod-cat { font-size: 11px; color: var(--muted); }
+    .prod-price { font-weight: 800; color: var(--primary-dark); margin-top: 6px; font-size: 15px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: right; }
+    th { color: var(--muted); font-size: 12px; }
+    .summary-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+    .summary-total { font-size: 18px; font-weight: 800; color: var(--primary-dark); border-top: 1px dashed var(--border); padding-top: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #e6f4f1; color: var(--primary-dark); }
+    #receipt { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #receipt, #receipt * { visibility: visible; }
+      #receipt {
+        display: block;
+        position: fixed;
+        inset: 0 auto auto 0;
+        width: 80mm;
+        padding: 6mm;
+        font-size: 12px;
+        color: #000;
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>سوبر توفير - POS</h1>
+      <small>مستقبل مصر للتنمية المستدامة</small>
+    </div>
+    <nav>
+      <button class="active" data-tab="pos">الكاشير</button>
+      <button data-tab="products">الأصناف والأسعار</button>
+      <button data-tab="customers">العملاء</button>
+      <button data-tab="sales">سجل الفواتير</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-pos" class="view active">
+      <div class="pos-grid">
+        <div class="card">
+          <div class="toolbar">
+            <input id="searchInput" type="search" placeholder="ابحث عن صنف..." style="flex:1;min-width:180px" />
+            <select id="categoryFilter"><option value="all">كل التصنيفات</option></select>
+          </div>
+          <div id="productsGrid" class="products-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <select id="customerSelect" style="flex:1"></select>
+            <button id="clearCartBtn">تفريغ</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+          <div style="margin-top:12px">
+            <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotalText">0.00</span></div>
+            <div class="summary-row">
+              <span>خصم (ج.م)</span>
+              <input id="discountInput" type="number" min="0" step="0.5" value="0" style="width:100px" />
+            </div>
+            <div class="summary-row summary-total"><span>الإجمالي النهائي</span><span id="totalText">0.00</span></div>
+            <div class="summary-row">
+              <span>المدفوع</span>
+              <input id="paidInput" type="number" min="0" step="0.5" value="0" style="width:110px" />
+            </div>
+            <div class="summary-row"><span>الباقي</span><span id="changeText">0.00</span></div>
+            <div class="toolbar" style="margin-top:12px">
+              <button id="checkoutPrintBtn" class="primary" style="flex:1">إتمام وطباعة (80mm)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-products" class="view">
+      <div class="card">
+        <h3>إضافة صنف جديد</h3>
+        <div class="form-grid">
+          <input id="newProdName" placeholder="اسم الصنف (مثال: سكر 1 كجم)" />
+          <input id="newProdCat" placeholder="التصنيف (ألبان، بقالة، مشروبات...)" />
+          <input id="newProdPrice" type="number" min="0" step="0.5" placeholder="السعر (ج.م)" />
+          <button id="addProdBtn" class="primary">إضافة الصنف</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>الصنف</th><th>التصنيف</th><th>السعر (تعديل فوري)</th><th>حذف</th></tr>
+          </thead>
+          <tbody id="productsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-customers" class="view">
+      <div class="card">
+        <h3>إدارة العملاء</h3>
+        <div class="form-grid">
+          <input id="newCustName" placeholder="اسم العميل" />
+          <input id="newCustPhone" placeholder="رقم الهاتف" />
+          <button id="addCustBtn" class="primary">إضافة عميل</button>
+        </div>
+        <table>
+          <thead><tr><th>الاسم</th><th>الهاتف</th><th>حذف</th></tr></thead>
+          <tbody id="customersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-sales" class="view">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;flex:1">سجل الفواتير</h3>
+          <button id="exportJsonBtn">تصدير نسخة احتياطية</button>
+          <label class="badge" style="cursor:pointer;padding:8px 12px">
+            استيراد JSON
+            <input id="importJsonInput" type="file" accept="application/json" style="display:none" />
+          </label>
+        </div>
+        <table>
+          <thead>
+            <tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>طباعة</th></tr>
+          </thead>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="receipt"></div>
+
+  <script>
+    const STORAGE_KEY = "super_tawfeer_pos_v1";
+    const DEFAULT_DATA = {
+      products: [
+        { id: 1, name: "أرز مصري 1 كجم", category: "بقالة", price: 32 },
+        { id: 2, name: "سكر معبأ 1 كجم", category: "بقالة", price: 34 },
+        { id: 3, name: "زيت خليط 700 مل", category: "زيوت وسمن", price: 58 },
+        { id: 4, name: "مكرونة 400 جم", category: "بقالة", price: 14 },
+        { id: 5, name: "شاي فتلة 25 كيس", category: "مشروبات", price: 22 },
+        { id: 6, name: "لبن كامل الدسم 1 لتر", category: "ألبان", price: 42 },
+        { id: 7, name: "جبنة مثلثات 8 قطع", category: "ألبان", price: 26 },
+        { id: 8, name: "مياه معدنية 1.5 لتر", category: "مشروبات", price: 9 },
+        { id: 9, name: "صلصة طماطم 300 جم", category: "بقالة", price: 18 },
+        { id: 10, name: "سمن نباتي 700 جم", category: "زيوت وسمن", price: 65 }
+      ],
+      customers: [{ id: 1, name: "عميل نقدي", phone: "-" }],
+      sales: []
+    };
+
+    let state = loadState();
+    let cart = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        return { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        renderAll();
+      });
+    });
+
+    function renderCategories() {
+      const cats = [...new Set(state.products.map(p => p.category))];
+      const sel = document.getElementById("categoryFilter");
+      const cur = sel.value;
+      sel.innerHTML = `<option value="all">كل التصنيفات</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      if (cats.includes(cur)) sel.value = cur;
+    }
+
+    function renderProductsGrid() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const list = state.products.filter(p =>
+        (cat === "all" || p.category === cat) &&
+        (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+      );
+      document.getElementById("productsGrid").innerHTML = list.map(p => `
+        <div class="prod-card" onclick="addToCart(${p.id})">
+          <div class="prod-cat">${esc(p.category)}</div>
+          <div class="prod-name">${esc(p.name)}</div>
+          <div class="prod-price">${Number(p.price).toFixed(2)} ج.م</div>
+        </div>
+      `).join("") || `<p style="color:var(--muted)">لا توجد أصناف مطابقة.</p>`;
+    }
+
+    function addToCart(id) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      const item = cart.find(c => c.id === id);
+      if (item) item.qty += 1;
+      else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1 });
+      renderCart();
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      renderCart();
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById("cartBody");
+      tbody.innerHTML = cart.map(c => `
+        <tr>
+          <td>${esc(c.name)}</td>
+          <td>
+            <button onclick="changeQty(${c.id}, -1)">-</button>
+            <span style="margin:0 6px">${c.qty}</span>
+            <button onclick="changeQty(${c.id}, 1)">+</button>
+          </td>
+          <td>${c.price.toFixed(2)}</td>
+          <td>${(c.price * c.qty).toFixed(2)}</td>
+          <td><button onclick="changeQty(${c.id}, -999)">×</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">السلة فارغة</td></tr>`;
+
+      const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const discount = Math.max(0, Number(document.getElementById("discountInput").value) || 0);
+      const total = Math.max(0, subtotal - discount);
+      const paid = Math.max(0, Number(document.getElementById("paidInput").value) || 0);
+      const change = Math.max(0, paid - total);
+
+      document.getElementById("subtotalText").textContent = subtotal.toFixed(2);
+      document.getElementById("totalText").textContent = total.toFixed(2);
+      document.getElementById("changeText").textContent = change.toFixed(2);
+    }
+
+    function renderCustomersSelect() {
+      const sel = document.getElementById("customerSelect");
+      sel.innerHTML = state.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    }
+
+    function renderProductsTable() {
+      document.getElementById("productsTableBody").innerHTML = state.products.map(p => `
+        <tr>
+          <td>${esc(p.name)}</td>
+          <td>${esc(p.category)}</td>
+          <td>
+            <input type="number" min="0" step="0.5" value="${p.price}"
+              onchange="updateProductPrice(${p.id}, this.value)" style="width:100px" />
+          </td>
+          <td><button class="danger" onclick="deleteProduct(${p.id})">حذف</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function updateProductPrice(id, val) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      prod.price = Math.max(0, Number(val) || 0);
+      saveState();
+      renderProductsGrid();
+    }
+
+    function deleteProduct(id) {
+      state.products = state.products.filter(p => p.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderCustomersTable() {
+      document.getElementById("customersTableBody").innerHTML = state.customers.map(c => `
+        <tr>
+          <td>${esc(c.name)}</td>
+          <td>${esc(c.phone || "-")}</td>
+          <td>${c.id === 1 ? "-" : `<button class="danger" onclick="deleteCustomer(${c.id})">حذف</button>`}</td>
+        </tr>
+      `).join("");
+    }
+
+    function deleteCustomer(id) {
+      state.customers = state.customers.filter(c => c.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderSalesTable() {
+      document.getElementById("salesTableBody").innerHTML = [...state.sales].reverse().map(s => `
+        <tr>
+          <td>#${s.id}</td>
+          <td>${esc(s.date)}</td>
+          <td>${esc(s.customerName)}</td>
+          <td>${Number(s.total).toFixed(2)} ج.م</td>
+          <td><button onclick="printReceiptById(${s.id})">طباعة</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">لا توجد فواتير بعد.</td></tr>`;
+    }
+
+    function buildReceiptHTML(sale) {
+      const rows = sale.items.map(i =>
+        `<div>${esc(i.name)} × ${i.qty} = ${(i.price * i.qty).toFixed(2)}</div>`
+      ).join("");
+      return `
+        <div style="text-align:center;font-weight:700">سوبر توفير</div>
+        <div style="text-align:center;font-size:11px">مستقبل مصر للتنمية المستدامة</div>
+        <hr />
+        <div>فاتورة #${sale.id} - ${esc(sale.date)}</div>
+        <div>العميل: ${esc(sale.customerName)}</div>
+        <hr />
+        ${rows}
+        <hr />
+        <div>الخصم: ${Number(sale.discount).toFixed(2)}</div>
+        <div style="font-weight:700">الإجمالي: ${Number(sale.total).toFixed(2)} ج.م</div>
+        <div>المدفوع: ${Number(sale.paid).toFixed(2)} | الباقي: ${Number(sale.change).toFixed(2)}</div>
+      `;
+    }
+
+    function printReceiptById(id) {
+      const sale = state.sales.find(s => s.id === id);
+      if (!sale) return;
+      document.getElementById("receipt").innerHTML = buildReceiptHTML(sale);
+      window.print();
+    }
+
+    document.getElementById("checkoutPrintBtn").addEventListener("click", () => {
+      if (!cart.length) return alert("أضف أصنافاً إلى السلة أولاً.");
+      const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const discount = Math.max(0, Number(document.getElementById("discountInput").value) || 0);
+      const total = Math.max(0, subtotal - discount);
+      const paid = Math.max(total, Number(document.getElementById("paidInput").value) || total);
+      const custId = Number(document.getElementById("customerSelect").value) || 1;
+      const cust = state.customers.find(c => c.id === custId) || { name: "عميل نقدي" };
+
+      const sale = {
+        id: Date.now(),
+        date: new Date().toLocaleString("ar-EG"),
+        customerName: cust.name,
+        items: structuredClone(cart),
+        discount,
+        total,
+        paid,
+        change: paid - total
+      };
+      state.sales.push(sale);
+      saveState();
+      cart = [];
+      document.getElementById("discountInput").value = 0;
+      document.getElementById("paidInput").value = 0;
+      renderCart();
+      renderSalesTable();
+      document.getElementById("receipt").innerHTML = buildReceiptHTML(sale);
+      window.print();
+    });
+
+    document.getElementById("addProdBtn").addEventListener("click", () => {
+      const name = document.getElementById("newProdName").value.trim();
+      const category = document.getElementById("newProdCat").value.trim() || "بقالة";
+      const price = Math.max(0, Number(document.getElementById("newProdPrice").value) || 0);
+      if (!name) return alert("اكتب اسم الصنف.");
+      state.products.push({ id: Date.now(), name, category, price });
+      saveState();
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdPrice").value = "";
+      renderAll();
+    });
+
+    document.getElementById("addCustBtn").addEventListener("click", () => {
+      const name = document.getElementById("newCustName").value.trim();
+      const phone = document.getElementById("newCustPhone").value.trim() || "-";
+      if (!name) return alert("اكتب اسم العميل.");
+      state.customers.push({ id: Date.now(), name, phone });
+      saveState();
+      document.getElementById("newCustName").value = "";
+      document.getElementById("newCustPhone").value = "";
+      renderAll();
+    });
+
+    document.getElementById("clearCartBtn").addEventListener("click", () => { cart = []; renderCart(); });
+    document.getElementById("searchInput").addEventListener("input", renderProductsGrid);
+    document.getElementById("categoryFilter").addEventListener("change", renderProductsGrid);
+    document.getElementById("discountInput").addEventListener("input", renderCart);
+    document.getElementById("paidInput").addEventListener("input", renderCart);
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "super_tawfeer_backup.json";
+      a.click();
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const imported = JSON.parse(await file.text());
+        state = { ...structuredClone(DEFAULT_DATA), ...imported };
+        saveState();
+        renderAll();
+        alert("تم استيراد النسخة الاحتياطية بنجاح.");
+      } catch {
+        alert("ملف JSON غير صالح.");
+      }
+    });
+
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderProductsGrid();
+      renderCustomersSelect();
+      renderProductsTable();
+      renderCustomersTable();
+      renderSalesTable();
+      renderCart();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
